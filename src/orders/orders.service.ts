@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { DatabaseService } from '../database/database.service'
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto'
 import { OrderResponseDto } from './dto/order-response.dto'
@@ -7,10 +7,16 @@ import { ProductVariantResponseDto } from '../products/dto/product-variant-respo
 import { ColorResponse } from '../colors/dto/color-response.dto'
 import { CreateOrderDto } from './dto/create-order.dto'
 import { PaginationDto } from '../common/dto/pagination.dto'
+import { MailService } from '../mail/mail.service'
 
 @Injectable()
 export class OrdersService {
-	constructor(private readonly db: DatabaseService) {}
+	private readonly logger = new Logger(OrdersService.name)
+
+	constructor(
+		private readonly db: DatabaseService,
+		private readonly mailService: MailService
+	) {}
 
 	async getUserOrders(userId: string, pagination: PaginationDto): Promise<{ data: OrderResponseDto[]; total: number }> {
 		return this.getOrders(pagination, userId)
@@ -55,6 +61,8 @@ export class OrdersService {
                 'price', pv.price,
                 'discount', pv.discount,
                 'stock_quantity', pv.stock_quantity,
+                'sku', p.sku,
+                'name', (COALESCE(b.name, '') || CASE WHEN b.name IS NOT NULL AND m.name IS NOT NULL THEN ' ' ELSE '' END || COALESCE(m.name, '')),
                 'color', jsonb_build_object(
                   'id', c.id,
                   'name', c.name,
@@ -68,6 +76,9 @@ export class OrdersService {
       LEFT JOIN order_items oi ON oi.order_id = o.id
       LEFT JOIN product_variants pv ON pv.id = oi.product_variant_id
       LEFT JOIN colors c ON pv.color_id = c.id
+      LEFT JOIN products p ON p.id = pv.product_id
+      LEFT JOIN models m ON m.id = p.model_id
+      LEFT JOIN brands b ON b.id = m.brand_id
       ${whereClause}
       GROUP BY o.id, o.user_id, o.total_price, o.status, o.delivery_method, o.delivery_info, o.created_at, o.updated_at
       ORDER BY o.created_at DESC
@@ -146,6 +157,8 @@ export class OrdersService {
                 'price', pv.price,
                 'discount', pv.discount,
                 'stock_quantity', pv.stock_quantity,
+                'sku', p.sku,
+                'name', (COALESCE(b.name, '') || CASE WHEN b.name IS NOT NULL AND m.name IS NOT NULL THEN ' ' ELSE '' END || COALESCE(m.name, '')),
                 'color', jsonb_build_object(
                   'id', c.id,
                   'name', c.name,
@@ -159,6 +172,9 @@ export class OrdersService {
       LEFT JOIN order_items oi ON oi.order_id = o.id
       LEFT JOIN product_variants pv ON pv.id = oi.product_variant_id
       LEFT JOIN colors c ON pv.color_id = c.id
+      LEFT JOIN products p ON p.id = pv.product_id
+      LEFT JOIN models m ON m.id = p.model_id
+      LEFT JOIN brands b ON b.id = m.brand_id
       WHERE o.id = $1 AND o.user_id = $2
       GROUP BY o.id, o.user_id, o.total_price, o.status, o.delivery_method, o.delivery_info, o.created_at, o.updated_at
     `
@@ -310,7 +326,29 @@ export class OrdersService {
 			await client.query('COMMIT')
 
 			// Return the created order with items
-			return this.getOrderById(orderId, userId)
+			const createdOrder = await this.getOrderById(orderId, userId)
+
+			const userResult = await this.db.query(
+				'SELECT email, name, surname FROM users WHERE id = $1',
+				[userId]
+			)
+			const user = userResult.rows[0]
+
+			if (user?.email) {
+				try {
+					await this.mailService.sendOrderReceipt(user.email, {
+						...createdOrder,
+						customerName: [user.name, user.surname].filter(Boolean).join(' ') || user.email
+					})
+				} catch (error) {
+					this.logger.error(
+						`Не вдалося надіслати чек для замовлення ${orderId}`,
+						error instanceof Error ? error.stack : String(error)
+					)
+				}
+			}
+
+			return createdOrder
 		} catch (error) {
 			await client.query('ROLLBACK')
 			if (error instanceof NotFoundException || error instanceof BadRequestException) {

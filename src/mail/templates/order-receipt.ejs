@@ -1,0 +1,31 @@
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:20px">
+	<tr>
+		<td style="font-size:18px;font-weight:bold">Чек замовлення №<%= order.id.slice(0, 8).toUpperCase() %></td>
+		<td align="right" style="font-size:14px;color:#64748b"><%= new Date(order.createdAt).toLocaleDateString('uk-UA') %></td>
+	</tr>
+</table>
+<p style="margin:0 0 16px 0">Покупець: <strong><%= order.customerName %></strong></p>
+<table width="100%" cellpadding="10" cellspacing="0" border="1" bordercolor="#e2e8f0" style="border-collapse:collapse;font-size:14px">
+	<thead>
+		<tr style="background:#f8fafc">
+			<th align="left">Товар</th>
+			<th align="center">Кількість</th>
+			<th align="right">Ціна</th>
+		</tr>
+	</thead>
+	<tbody>
+		<% order.items.forEach(function(item) { %>
+			<tr>
+				<td>
+					<strong><%= item.productVariant?.name || item.productVariant?.sku || 'Товар' %></strong><br>
+					<span style="color:#64748b"><%= item.productVariant?.ram_gb || 0 %> ГБ RAM · <%= item.productVariant?.storage_gb || 0 %> ГБ · <%= item.productVariant?.color?.name || '' %></span>
+				</td>
+				<td align="center"><%= item.quantity %></td>
+				<td align="right"><%= Math.round(Number(item.price) * item.quantity).toLocaleString('uk-UA') %> грн</td>
+			</tr>
+		<% }) %>
+	</tbody>
+</table>
+<p style="margin:20px 0 0 0;text-align:right;font-size:18px">
+	Разом: <strong><%= Math.round(Number(order.totalPrice)).toLocaleString('uk-UA') %> грн</strong>
+</p>

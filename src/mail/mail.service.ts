@@ -40,6 +40,19 @@ export class MailService {
 		})
 	}
 
+	async sendOrderReceipt(to: string, order: any) {
+		const html = await this.getTemplate('order-receipt', {
+			title: `Чек замовлення №${order.id.slice(0, 8).toUpperCase()}`,
+			order
+		})
+
+		return this.sendMail(
+			to,
+			`Чек замовлення №${order.id.slice(0, 8).toUpperCase()}`,
+			html
+		)
+	}
+
 	async getTemplate<T extends Data & { title: string }>(
 		templateName: string,
 		{ title, ...data }: T
