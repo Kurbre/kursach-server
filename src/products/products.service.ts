@@ -94,11 +94,9 @@ export class ProductsService {
 		const limit = pagination.limit ?? 10
 		const offset = (page - 1) * limit
 
-		// Build WHERE conditions and values
 		const conditions = []
 		const values: any[] = []
 
-		// Search: search in p.sku, m.name, b.name
 		if (filter.search) {
 			const searchTerm = `%${filter.search}%`
 			conditions.push(
@@ -107,19 +105,16 @@ export class ProductsService {
 			values.push(searchTerm, searchTerm, searchTerm)
 		}
 
-		// Filter by brandId
 		if (filter.brandId) {
 			conditions.push(`b.id = $${values.length + 1}`)
 			values.push(filter.brandId)
 		}
 
-		// Filter by modelId
 		if (filter.modelId) {
 			conditions.push(`p.model_id = $${values.length + 1}`)
 			values.push(filter.modelId)
 		}
 
-		// Filter by colorId: product has at least one variant with this color
 		if (filter.colorId) {
 			conditions.push(
 				`EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = p.id AND pv.color_id = $${values.length + 1})`
@@ -147,7 +142,6 @@ export class ProductsService {
 		const whereClause =
 			conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
 
-		// Data query: get paginated products with variants
 		const dataQuery = `
 			SELECT
 				p.id,
@@ -198,12 +192,10 @@ export class ProductsService {
 			LIMIT $${values.length + 1} OFFSET $${values.length + 2}
 		`
 
-		// Add limit and offset to values
 		const dataValues = [...values, limit, offset]
 
 		const { rows: dataRows } = await this.db.query<any>(dataQuery, dataValues)
 
-		// Count query: count distinct products matching the filters
 		const countQuery = `
 			SELECT COUNT(DISTINCT p.id) AS total
 			FROM products p

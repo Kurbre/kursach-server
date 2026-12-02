@@ -80,7 +80,7 @@ export class AuthProcessor extends WorkerHost {
 				`Failed to send reset password email to ${email}`,
 				error
 			)
-			throw error // Бросаем ошибку, чтобы BullMQ сделал retry
+			throw error
 		}
 	}
 }

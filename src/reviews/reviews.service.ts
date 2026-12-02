@@ -105,7 +105,6 @@ export class ReviewsService {
 		productId: string,
 		dto: CreateReviewDto
 	): Promise<ReviewResponseDto> {
-		// Check if the user exists
 		const userCheck = await this.db.query(
 			'SELECT id FROM users WHERE id = $1',
 			[userId]
@@ -115,7 +114,6 @@ export class ReviewsService {
 			throw new NotFoundException('User not found')
 		}
 
-		// Check if the product exists
 		const productCheck = await this.db.query(
 			'SELECT id FROM products WHERE id = $1',
 			[productId]
@@ -125,7 +123,6 @@ export class ReviewsService {
 			throw new NotFoundException('Product not found')
 		}
 
-		// Check if user already reviewed this product (should not happen due to UNIQUE constraint, but check anyway)
 		const existingReview = await this.db.query(
 			'SELECT id FROM reviews WHERE user_id = $1 AND product_id = $2',
 			[userId, productId]
@@ -135,7 +132,6 @@ export class ReviewsService {
 			throw new Error('Review already exists for this product by this user')
 		}
 
-		// Insert the review
 		const result = await this.db.query(
 			`
       INSERT INTO reviews (user_id, product_id, rating, comment)
@@ -147,7 +143,6 @@ export class ReviewsService {
 
 		const review = result.rows[0]
 
-		// Get user login and product sku for response
 		const userProductQuery = `
       SELECT u.login AS userLogin, p.sku AS productSku
       FROM users u
@@ -179,7 +174,6 @@ export class ReviewsService {
 		reviewId: string,
 		dto: UpdateReviewDto
 	): Promise<ReviewResponseDto> {
-		// First check if the review exists and belongs to the user
 		const reviewCheck = await this.db.query(
 			'SELECT r.id, r.user_id, r.product_id, r.rating, r.comment, r.created_at, u.login AS userLogin, p.sku AS productSku FROM reviews r JOIN users u ON r.user_id = u.id JOIN products p ON r.product_id = p.id WHERE r.id = $1 AND r.user_id = $2',
 			[reviewId, userId]
@@ -191,7 +185,6 @@ export class ReviewsService {
 
 		const existingReview = reviewCheck.rows[0]
 
-		// Build update fields dynamically
 		const updates: string[] = []
 		const values: any[] = []
 
@@ -206,15 +199,12 @@ export class ReviewsService {
 		}
 
 		if (updates.length === 0) {
-			// No changes to make
 			return this.mapReviewToResponse(existingReview)
 		}
 
-		// Add reviewId and userId for WHERE clause
 		values.push(reviewId)
 		values.push(userId)
 
-		// Update the review
 		await this.db.query(
 			`
       UPDATE reviews
@@ -224,7 +214,6 @@ export class ReviewsService {
 			values
 		)
 
-		// Return updated review
 		return this.getReviewById(reviewId, userId)
 	}
 

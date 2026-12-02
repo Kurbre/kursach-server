@@ -59,7 +59,6 @@ export class FavoritesService {
     const { rows } = await this.db.query(query, [userId])
 
     return rows.map(row => {
-      // Handle variants - could be already parsed or JSON string
       let variants: any[] = []
       if (row.variants) {
         if (typeof row.variants === 'string') {
@@ -97,7 +96,6 @@ export class FavoritesService {
   }
 
   async addToFavorites(userId: string, dto: AddFavoriteDto): Promise<FavoriteActionResponseDto> {
-    // Check if the product exists
     const productCheck = await this.db.query(
       'SELECT id FROM products WHERE id = $1',
       [dto.productId]
@@ -107,20 +105,17 @@ export class FavoritesService {
       throw new NotFoundException('Product not found')
     }
 
-    // Check if already in favorites
     const existingFavorite = await this.db.query(
       'SELECT id FROM favorite_items WHERE user_id = $1 AND product_id = $2',
       [userId, dto.productId]
     )
 
     if (existingFavorite.rowCount === 0) {
-      // Add to favorites
       await this.db.query(
         'INSERT INTO favorite_items (user_id, product_id) VALUES ($1, $2)',
         [userId, dto.productId]
       )
     }
-    // If already exists, we still return success (idempotent operation)
 
     const response = new FavoriteActionResponseDto()
     response.success = true

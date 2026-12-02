@@ -75,7 +75,6 @@ export class CartsService {
 		userId: string,
 		dto: CreateCartItemDto
 	): Promise<CartItemResponseDto> {
-		// Check if the product variant exists
 		const variantCheck = await this.db.query(
 			'SELECT id FROM product_variants WHERE id = $1',
 			[dto.productVariantId]
@@ -85,24 +84,20 @@ export class CartsService {
 			throw new NotFoundException('Product variant not found')
 		}
 
-		// Check if item already exists in cart for this user and variant
 		const existingItem = await this.db.query(
 			'SELECT id, quantity FROM cart_items WHERE user_id = $1 AND product_variant_id = $2',
 			[userId, dto.productVariantId]
 		)
 
 		if ((existingItem.rowCount ?? 0) > 0) {
-			// Item exists, update quantity
 			const newQuantity = existingItem.rows[0].quantity + dto.quantity
 			await this.db.query('UPDATE cart_items SET quantity = $1 WHERE id = $2', [
 				newQuantity,
 				existingItem.rows[0].id
 			])
 
-			// Return updated item
 			return this.getCartItemById(existingItem.rows[0].id)
 		} else {
-			// Item doesn't exist, create new
 			const query = `
         INSERT INTO cart_items (user_id, product_variant_id, quantity)
         VALUES ($1, $2, $3)
@@ -125,7 +120,6 @@ export class CartsService {
 		cartItemId: string,
 		dto: UpdateCartItemDto
 	): Promise<CartItemResponseDto> {
-		// First check if the cart item exists and belongs to the user
 		const existingItem = await this.db.query(
 			'SELECT id FROM cart_items WHERE id = $1 AND user_id = $2',
 			[cartItemId, userId]
@@ -135,7 +129,6 @@ export class CartsService {
 			throw new NotFoundException('Cart item not found')
 		}
 
-		// If quantity is provided, update it
 		if (dto.quantity !== undefined) {
 			await this.db.query('UPDATE cart_items SET quantity = $1 WHERE id = $2', [
 				dto.quantity,
@@ -143,7 +136,6 @@ export class CartsService {
 			])
 		}
 
-		// Return updated item
 		return this.getCartItemById(cartItemId)
 	}
 

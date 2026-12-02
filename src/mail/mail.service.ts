@@ -14,7 +14,7 @@ export class MailService {
 		this.transporter = nodemailer.createTransport({
 			host: this.configService.getOrThrow<string>('SMTP_HOST'),
 			port: Number(this.configService.getOrThrow<string>('SMTP_PORT')),
-			secure: this.configService.getOrThrow<string>('SMTP_SECURE') === 'true', // true для 465, false для других портов
+			secure: this.configService.getOrThrow<string>('SMTP_SECURE') === 'true',
 			auth: {
 				user: this.configService.getOrThrow<string>('SMTP_USER'),
 				pass: this.configService.getOrThrow<string>('SMTP_PASSWORD')
@@ -86,7 +86,7 @@ export class MailService {
 				content
 			},
 			{
-				views: [basePath] // 👈 ВАЖНО
+				views: [basePath]
 			}
 		)
 

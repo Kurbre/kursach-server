@@ -18,12 +18,10 @@ export class RolesGuard implements CanActivate {
 			context.getClass()
 		])
 
-		// Если у эндпоинта нет декоратора @Roles(), доступ разрешен всем авторизованным
 		if (!requiredRoles || requiredRoles.length === 0) {
 			return true
 		}
 
-		// 2. Достаем пользователя из request (помещен туда JwtAuthGuard)
 		const request = context.switchToHttp().getRequest()
 		const user = request.user
 
@@ -31,7 +29,6 @@ export class RolesGuard implements CanActivate {
 			throw new ForbiddenException('The user lacks the role.')
 		}
 
-		// 3. Проверяем, есть ли роль пользователя в списке разрешенных
 		const hasRole = requiredRoles.includes(user.role as Roles)
 
 		if (!hasRole) {
