@@ -15,7 +15,7 @@ export class FavoritesService {
   async getFavorites(userId: string): Promise<FavoriteResponseDto[]> {
     const query = `
       SELECT
-        p.id,
+        p.id AS product_id,
         p.sku,
         p.is_active,
         p.images_path,
@@ -43,8 +43,7 @@ export class FavoritesService {
             )
           ) FILTER (WHERE pv.id IS NOT NULL), '[]'
         ) AS variants,
-        -- Specifications
-        ps.*
+        to_jsonb(ps) - 'id' - 'product_id' AS specifications
       FROM favorite_items fi
       JOIN products p ON fi.product_id = p.id
       JOIN models m ON p.model_id = m.id
@@ -76,7 +75,7 @@ export class FavoritesService {
       }
 
       return {
-        id: row.id,
+        id: row.product_id,
         sku: row.sku,
         is_active: row.is_active,
         images_path: row.images_path,
@@ -129,14 +128,10 @@ export class FavoritesService {
   }
 
   async removeFromFavorites(userId: string, productId: string): Promise<FavoriteActionResponseDto> {
-    const result = await this.db.query(
+    await this.db.query(
       'DELETE FROM favorite_items WHERE user_id = $1 AND product_id = $2 RETURNING id',
       [userId, productId]
     )
-
-    if ((result.rowCount ?? 0) === 0) {
-      throw new NotFoundException('Favorite not found')
-    }
 
     const response = new FavoriteActionResponseDto()
     response.success = true

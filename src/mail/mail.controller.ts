@@ -9,7 +9,8 @@ export class MailController {
 	renderTemplate(@Param('template') template: string) {
 		return this.mailService.getTemplate(template, {
 			title: '123',
-			username: 'Zmey',
+			name: 'Zmey',
+			surname: '',
 			link: 'https://google.com',
 			techLink: 'https://google.com'
 		})

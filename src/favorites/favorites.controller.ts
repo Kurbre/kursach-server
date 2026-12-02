@@ -4,10 +4,9 @@ import {
 	Delete,
 	Get,
 	Param,
-	ParseUUIDPipe,
 	Post
 } from '@nestjs/common'
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { ApiOperation, ApiResponse } from '@nestjs/swagger'
 import { Auth } from '../auth/decorators/auth.decorator'
 import { GetAuthUser } from '../users/decorators/users.decorator'
 import { FavoritesService } from './favorites.service'
@@ -15,6 +14,7 @@ import { AddFavoriteDto } from './dto/add-favorite.dto'
 import { FavoriteResponseDto } from './dto/favorite-response.dto'
 import { FavoriteActionResponseDto } from './dto/favorite-action-response.dto'
 import { IsFavoriteResponseDto } from './dto/is-favorite-response.dto'
+import { ParsePostgresUuidPipe } from '../common/pipes/parse-postgres-uuid.pipe'
 
 @Controller('favorites')
 export class FavoritesController {
@@ -69,7 +69,7 @@ export class FavoritesController {
 	@Auth()
 	async removeFromFavorites(
 		@GetAuthUser('id') userId: string,
-		@Param('id', new ParseUUIDPipe()) id: string
+		@Param('id', ParsePostgresUuidPipe) id: string
 	) {
 		return this.favoritesService.removeFromFavorites(userId, id)
 	}
@@ -84,7 +84,7 @@ export class FavoritesController {
 	@Auth()
 	async isFavorite(
 		@GetAuthUser('id') userId: string,
-		@Param('id', new ParseUUIDPipe()) id: string
+		@Param('id', ParsePostgresUuidPipe) id: string
 	) {
 		return this.favoritesService.isFavorite(userId, id)
 	}
